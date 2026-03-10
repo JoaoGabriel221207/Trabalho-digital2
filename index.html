@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Conversores A/D e D/A - Apresentação</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            color: #e2e8f0;
+            overflow: hidden;
+            touch-action: none;
+        }
+
+        .presentation-container {
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        /* Barra de progresso superior */
+        .progress-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #06b6d4, #3b82f6, #8b5cf6);
+            transition: width 0.3s ease;
+            z-index: 1000;
+            box-shadow: 0 0 10px rgba(6, 182, 212, 0.5);
+        }
+
+        /* Controles de navegação */
+        .nav-controls {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 20px;
+            z-index: 1000;
+            background: rgba(15, 23, 42, 0.8);
+            padding: 10px 20px;
+            border-radius: 30px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .nav-btn {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            background: rgba(255, 255, 255, 0.05);
+            color: white;
+            font-size: 20px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .nav-btn:active {
+            transform: scale(0.9);
+            background: rgba(6, 182, 212, 0.3);
+        }
+
+        .nav-btn:hover {
+            background: rgba(6, 182, 212, 0.2);
+            border-color: #06b6d4;
+        }
+
+        .slide-counter {
+            display: flex;
+            align-items: center;
+            font-size: 14px;
+            color: #94a3b8;
+            font-weight: 600;
+            min-width: 60px;
+            justify-content: center;
+        }
+
+        /* Área dos slides */
+        .slides-wrapper {
+            flex: 1;
+            display: flex;
+            transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            height: 100vh;
+        }
+
+        .slide {
+            min-width: 100vw;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 40px 20px 80px 20px;
+            position: relative;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        /* Conteúdo do slide */
+        .slide-content {
+            max-width: 800px;
+            width: 100%;
+            background: rgba(30, 41, 59, 0.6);
+            backdrop-filter: blur(12px);
+            border-radius: 20px;
+            padding: 30px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            animation: slideIn 0.6s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Tipografia */
+        h1 {
+            font-size: 1.8rem;
+            margin-bottom: 20px;
+            background: linear-gradient(135deg, #06b6d4, #3b82f6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            line-height: 1.2;
+        }
+
+        h2 {
+            font-size: 1.4rem;
+            margin-bottom: 15px;
+            color: #f8fafc;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .speaker-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(6, 182, 212, 0.2);
+            color: #06b6d4;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            margin-bottom: 15px;
+            border: 1px solid rgba(6, 182, 212, 0.3);
+        }
+
+        p {
+            font-size: 1rem;
+            line-height: 1.6;
+            color: #cbd5e1;
+            margin-bottom: 15px;
+        }
+
+        /* Lista estilizada */
+        ul {
+            list-style: none;
+            margin: 15px 0;
+        }
+
+        li {
+            padding: 10px 0;
+            padding-left: 30px;
+            position: relative;
+            font-size: 0.95rem;
+            line-height: 1.5;
+            color: #e2e8f0;
+        }
+
+        li:before {
+            content: "▹";
+            position: absolute;
+            left: 0;
+            color: #06b6d4;
+            font-weight: bold;
+            font-size: 1.2rem;
+        }
+
+        /* Cards de processo */
+        .process-steps {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .step-card {
+            background: rgba(15, 23, 42, 0.5);
+            border: 1px solid rgba(6, 182, 212, 0.3);
+            border-radius: 12px;
+            padding: 15px;
+            text-align: center;
+            transition: transform 0.3s ease;
+        }
+
+        .step-card:active {
+            transform: scale(0.98);
+        }
+
+        .step-number {
+            width: 30px;
+            height: 30px;
+            background: linear-gradient(135deg, #06b6d4, #3b82f6);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 10px;
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+
+        .step-title {
+            font-weight: 600;
+            color: #f8fafc;
+            margin-bottom: 5px;
+            font-size: 0.95rem;
+        }
+
+        .step-desc {
+            font-size: 0.85rem;
+            color: #94a3b8;
+        }
+
+        /* Visualização de onda */
+        .wave-visual {
+            width: 100%;
+            height: 120px;
+            background: rgba(15, 23, 42, 0.5);
+            border-radius: 12px;
+            margin: 20px 0;
+            position: relative;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .wave-analog {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent 0%, rgba(6, 182, 212, 0.3) 50%, transparent 100%);
+            clip-path: polygon(0% 50%, 10% 30%, 20% 70%, 30% 40%, 40% 60%, 50% 30%, 60% 70%, 70% 40%, 80% 60%, 90% 30%, 100% 50%);
+        }
+
+        .wave-digital {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 20px;
+            background: linear-gradient(90deg, transparent 0%, rgba(139, 92, 246, 0.5) 50%, transparent 100%);
+            clip-path: polygon(0% 80%, 10% 80%, 10% 40%, 20% 40%, 20% 80%, 30% 80%, 30% 20%, 40% 20%, 40% 80%, 50% 80%, 50% 40%, 60% 40%, 60% 80%, 70% 80%, 70% 30%, 80% 30%, 80% 80%, 90% 80%, 90% 50%, 100% 50%, 100% 80%);
+        }
+
+        .wave-labels {
+            display: flex;
+            justify-content: space-between;
+            padding: 0 10px;
+            margin-top: 5px;
+            font-size: 0.8rem;
+            color: #64748b;
+        }
+
+        /* Grid de aplicações */
+        .apps-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin: 15px 0;
+        }
+
+        .app-item {
+            background: rgba(15, 23, 42, 0.4);
+            padding: 12px;
+            border-radius: 10px;
+            text-align: center;
+            font-size: 0.85rem;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            transition: all 0.3s ease;
+        }
+
+        .app-item:active {
+            background: rgba(6, 182, 212, 0.2);
+            border-color: rgba(6, 182, 212, 0.5);
+        }
+
+        .app-icon {
+            font-size: 1.5rem;
+            margin-bottom: 5px;
+            display: block;
+        }
+
+        /* Slide de título */
+        .title-slide {
+            text-align: center;
+            background: radial-gradient(circle at center, rgba(6, 182, 212, 0.1) 0%, transparent 70%);
+        }
+
+        .title-slide h1 {
+            font-size: 2.2rem;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            font-size: 1.1rem;
+            color: #94a3b8;
+            margin-bottom: 30px;
+        }
+
+        .team-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-top: 30px;
+            width: 100%;
+            max-width: 400px;
+        }
+
+        .team-member {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 15px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .team-name {
+            font-weight: 600;
+            color: #f8fafc;
+            font-size: 0.9rem;
+        }
+
+        .team-role {
+            font-size: 0.75rem;
+            color: #06b6d4;
+            margin-top: 4px;
+        }
+
+        /* Indicador de swipe */
+        .swipe-hint {
+            position: fixed;
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(255, 255, 255, 0.1);
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            color: #64748b;
+            animation: pulse 2s infinite;
+            pointer-events: none;
+            opacity: 0.7;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 0.4; }
+            50% { opacity: 0.8; }
+        }
+
+        /* Responsividade específica para mobile horizontal */
+        @media (max-height: 500px) {
+            .slide {
+                padding: 20px 20px 60px 20px;
+            }
+            
+            .slide-content {
+                padding: 20px;
+            }
+            
+            h1 {
+                font-size: 1.4rem;
+            }
+            
+            h2 {
+                font-size: 1.1rem;
+            }
+            
+            p, li {
+                font-size: 0.9rem;
+            }
+            
+            .process-steps {
+                grid-template-columns: repeat(3, 1fr);
+                gap: 10px;
+            }
+            
+            .step-card {
+                padding: 10px;
+            }
+            
+            .wave-visual {
+                height: 80px;
+            }
+        }
+
+        /* Esconder scrollbar */
+        .slide::-webkit-scrollbar {
+            width: 0px;
+            background: transparent;
+        }
+
+        /* Animações de transição */
+        .slide.active .slide-content {
+            animation: slideIn 0.6s ease-out;
+        }
+
+        /* Destaque para tipos de conversores */
+        .converter-types {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin: 15px 0;
+        }
+
+        .type-item {
+            background: rgba(139, 92, 246, 0.1);
+            border-left: 3px solid #8b5cf6;
+            padding: 12px;
+            border-radius: 0 8px 8px 0;
+            font-size: 0.9rem;
+        }
+
+        .type-name {
+            font-weight: 600;
+            color: #f8fafc;
+            display: block;
+            margin-bottom: 3px;
+        }
+
+        .type-desc {
+            font-size: 0.8rem;
+            color: #a5b4fc;
+        }
+
+        /* Conclusão destaque */
+        .highlight-box {
+            background: linear-gradient(135deg, rgba(6, 182, 212, 0.2), rgba(139, 92, 246, 0.2));
+            border: 1px solid rgba(6, 182, 212, 0.4);
+            border-radius: 12px;
+            padding: 20px;
+            margin: 20px 0;
+            text-align: center;
+        }
+
+        .highlight-text {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #f8fafc;
+            line-height: 1.4;
+        }
+
+        .final-thanks {
+            font-size: 1.5rem;
+            text-align: center;
+            margin-top: 20px;
+            background: linear-gradient(135deg, #06b6d4, #8b5cf6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="progress-bar" id="progressBar"></div>
+
+    <div class="presentation-container">
+        <div class="slides-wrapper" id="slidesWrapper">
+            
+            <!-- Slide 1: Título -->
+            <div class="slide title-slide active">
+                <div class="slide-content">
+                    <h1>Conversores A/D e D/A</h1>
+                    <p class="subtitle">A Ponte entre o Mundo Analógico e Digital</p>
+                    
+                    <div class="wave-visual" style="height: 100px; margin: 20px auto; max-width: 300px;">
+                        <div class="wave-analog"></div>
+                        <div class="wave-digital"></div>
+                    </div>
+                    
+                    <div class="team-grid">
+                        <div class="team-member">
+                            <div class="team-name">Kayky</div>
+                            <div class="team-role">Introdução</div>
+                        </div>
+                        <div class="team-member">
+                            <div class="team-name">João Gabriel</div>
+                            <div class="team-role">Conversor A/D</div>
+                        </div>
+                        <div class="team-member">
+                            <div class="team-name">Isaque</div>
+                            <div class="team-role">Conversor D/A</div>
+                        </div>
+                        <div class="team-member">
+                            <div class="team-name">Jhonatas</div>
+                            <div class="team-role">Tipos e Aplicações</div>
+                        </div>
+                        <div class="team-member" style="grid-column: span 2;">
+                            <div class="team-name">Daniel</div>
+                            <div class="team-role">Conclusão</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Slide 2: Introdução - Kayky -->
+            <div class="slide">
+                <div class="slide-content">
+                    <div class="speaker-badge">
+                        <span>👤</span>
+                        <span>Kayky - Introdução</span>
+                    </div>
+                    
+                    <h2>Sinais Analógicos vs Digitais</h2>
+                    
+                    <p>Antes de entender os conversores, precisamos saber a diferença entre os sinais:</p>
+                    
+                    <div class="wave-visual">
+                        <div class="wave-analog"></div>
+                        <div style="position: absolute; top: 10px; left: 10px; font-size: 0.8rem; color: #06b6d4; font-weight: 600;">ANALÓGICO</div>
+                        <div style="position: absolute; bottom: 10px; right: 10px; font-size: 0.8rem; color: #8b5cf6; font-weight: 600;">DIGITAL</div>
+                    </div>
+                    <div class="wave-labels">
+                        <span>Contínuo</span>
+                        <span>Discreto (0/1)</span>
+                    </div>
+
+                    <ul>
+                        <li><strong>Analógico:</strong> Variação contínua e suave (voz, temperatura)</li>
+                        <li><strong>Digital:</strong> Níveis definidos (0 e 1, ligado/desligado)</li>
+                        <li><strong>Necessidade:</strong> O mundo é analógico, mas computadores são digitais</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Slide 3: A/D - João Gabriel -->
+            <div class="slide">
+                <div class="slide-content">
+                    <div class="speaker-badge" style="background: rgba(59, 130, 246, 0.2); color: #3b82f6; border-color: rgba(59, 130, 246, 0.3);">
+                        <span>👤</span>
+                        <span>João Gabriel - Conversor A/D</span>
+                    </div>
+                    
+                    <h2>Analógico → Digital (ADC)</h2>
+                    
+                    <p>Transforma sinais contínuos em números binários que o computador entende.</p>
+
+                    <div class="process-steps">
+                        <div class="step-card">
+                            <div class="step-number">1</div>
+                            <div class="step-title">Amostragem</div>
+                            <div class="step-desc">Mede o sinal em intervalos de tempo</div>
+                        </div>
+                        <div class="step-card">
+                            <div class="step-number">2</div>
+                            <div class="step-title">Quantização</div>
+                            <div class="step-desc">Aproxima para nível digital próximo</div>
+                        </div>
+                        <div class="step-card">
+                            <div class="step-number">3</div>
+                            <div class="step-title">Codificação</div>
+                            <div class="step-desc">Converte em código binário</div>
+                        </div>
+                    </div>
+
+                    <div class="highlight-box" style="margin-top: 20px; padding: 15px;">
+                        <div class="highlight-text" style="font-size: 1rem;">
+                            📱 Exemplo: Gravação de áudio no celular<br>
+                            <span style="font-size: 0.85rem; color: #94a3b8; font-weight: normal;">Voz analógica → Dados digitais</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Slide 4: D/A - Isaque -->
+            <div class="slide">
+                <div class="slide-content">
+                    <div class="speaker-badge" style="background: rgba(139, 92, 246, 0.2); color: #a78bfa; border-color: rgba(139, 92, 246, 0.3);">
+                        <span>👤</span>
+                        <span>Isaque - Conversor D/A</span>
+                    </div>
+                    
+                    <h2>Digital → Analógico (DAC)</h2>
+                    
+                    <p>Faz o processo inverso: transforma dados digitais em sinais analógicos contínuos.</p>
+
+                    <div class="highlight-box" style="background: linear-gradient(135deg, rgba(139, 92, 246, 0.2), rgba(6, 182, 212, 0.2)); border-color: rgba(139, 92, 246, 0.4);">
+                        <div class="highlight-text" style="font-size: 1rem;">
+                            🎵 Exemplo Prático: Caixa de som<br>
+                            <span style="font-size: 0.85rem; color: #cbd5e1; font-weight: normal;">
+                                Música digital → Tensão elétrica variável → Som analógico
+                            </span>
+                        </div>
+                    </div>
+
+                    <ul style="margin-top: 15px;">
+                        <li>Recebe números binários (0s e 1s)</li>
+                        <li>Converte em níveis de tensão elétrica</li>
+                        <li>Reconstrui a onda analógica original</li>
+                        <li>Essencial para áudio, vídeo e equipamentos de saída</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Slide 5: Tipos e Aplicações - Jhonatas -->
+            <div class="slide">
+                <div class="slide-content">
+                    <div class="speaker-badge" style="background: rgba(234, 179, 8, 0.2); color: #eab308; border-color: rgba(234, 179, 8, 0.3);">
+                        <span>👤</span>
+                        <span>Jhonatas - Tipos e Aplicações</span>
+                    </div>
+                    
+                    <h2>Tipos de Conversores A/D</h2>
+                    
+                    <div class="converter-types">
+                        <div class="type-item">
+                            <span class="type-name">Aproximação Sucessiva (SAR)</span>
+                            <span class="type-desc">Equilíbrio entre velocidade e precisão</span>
+                        </div>
+                        <div class="type-item">
+                            <span class="type-name">Flash</span>
+                            <span class="type-desc">Ultra-rápido, usado em vídeo/osciloscópios</span>
+                        </div>
+                        <div class="type-item">
+                            <span class="type-name">Sigma-Delta</span>
+                            <span class="type-desc">Alta resolução para áudio e instrumentação</span>
+                        </div>
+                    </div>
+
+                    <h2 style="margin-top: 20px; font-size: 1.2rem;">Áreas de Aplicação</h2>
+                    
+                    <div class="apps-grid">
+                        <div class="app-item">
+                            <span class="app-icon">🎧</span>
+                            <div>Sistemas de Áudio</div>
+                        </div>
+                        <div class="app-item">
+                            <span class="app-icon">🏥</span>
+                            <div>Equipamentos Médicos</div>
+                        </div>
+                        <div class="app-item">
+                            <span class="app-icon">📡</span>
+                            <div>Telecomunicações</div>
+                        </div>
+                        <div class="app-item">
+                            <span class="app-icon">🏭</span>
+                            <div>Automação Industrial</div>
+                        </div>
+                    </div>
+                    
+                    <p style="font-size: 0.85rem; margin-top: 15px; text-align: center; color: #94a3b8;">
+                        💡 Exemplo: Monitores cardíacos usam ADC para converter batimentos em dados digitais
+                    </p>
+                </div>
+            </div>
+
+            <!-- Slide 6: Conclusão - Daniel -->
+            <div class="slide">
+                <div class="slide-content" style="text-align: center;">
+                    <div class="speaker-badge" style="background: rgba(239, 68, 68, 0.2); color: #ef4444; border-color: rgba(239, 68, 68, 0.3);">
+                        <span>👤</span>
+                        <span>Daniel - Conclusão</span>
+                    </div>
+                    
+                    <h2 style="justify-content: center;">Importância dos Conversores</h2>
+                    
+                    <div class="highlight-box" style="margin: 25px 0;">
+                        <div class="highlight-text">
+                            "A ponte entre o mundo real analógico e os sistemas digitais"
+                        </div>
+                    </div>
+
+                    <ul style="text-align: left; display: inline-block; width: 100%;">
+                        <li>Permitem gravação de áudios e vídeos</li>
+                        <li>Viabilizam sensores inteligentes e IoT</li>
+                        <li>Essenciais para medições precisas em indústrias</li>
+                        <li>Presentes em todos os dispositivos eletrônicos modernos</li>
+                    </ul>
+
+                    <div class="final-thanks">
+                        Muito Obrigado!
+                    </div>
+                    
+                    <p style="margin-top: 20px; font-size: 0.9rem; color: #64748b;">
+                        Trabalho de Eletrônica Digital
+                    </p>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <div class="swipe-hint" id="swipeHint">← Deslize para navegar →</div>
+
+    <div class="nav-controls">
+        <button class="nav-btn" onclick="prevSlide()" aria-label="Slide anterior">‹</button>
+        <div class="slide-counter">
+            <span id="currentSlide">1</span> / <span id="totalSlides">6</span>
+        </div>
+        <button class="nav-btn" onclick="nextSlide()" aria-label="Próximo slide">›</button>
+    </div>
+
+    <script>
+        let currentSlide = 0;
+        const totalSlides = 6;
+        const slidesWrapper = document.getElementById('slidesWrapper');
+        const progressBar = document.getElementById('progressBar');
+        const currentSlideEl = document.getElementById('currentSlide');
+        const swipeHint = document.getElementById('swipeHint');
+        
+        // Esconder hint após 3 segundos
+        setTimeout(() => {
+            swipeHint.style.opacity = '0';
+        }, 3000);
+
+        function updateSlide() {
+            slidesWrapper.style.transform = `translateX(-${currentSlide * 100}vw)`;
+            progressBar.style.width = `${((currentSlide + 1) / totalSlides) * 100}%`;
+            currentSlideEl.textContent = currentSlide + 1;
+            
+            // Atualizar classe active para animações
+            document.querySelectorAll('.slide').forEach((slide, index) => {
+                if (index === currentSlide) {
+                    slide.classList.add('active');
+                } else {
+                    slide.classList.remove('active');
+                }
+            });
+        }
+
+        function nextSlide() {
+            if (currentSlide < totalSlides - 1) {
+                currentSlide++;
+                updateSlide();
+            }
+        }
+
+        function prevSlide() {
+            if (currentSlide > 0) {
+                currentSlide--;
+                updateSlide();
+            }
+        }
+
+        // Navegação por teclado
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight' || e.key === ' ') {
+                e.preventDefault();
+                nextSlide();
+            } else if (e.key === 'ArrowLeft') {
+                e.preventDefault();
+                prevSlide();
+            }
+        });
+
+        // Touch/Swipe support
+        let touchStartX = 0;
+        let touchEndX = 0;
+
+        document.addEventListener('touchstart', (e) => {
+            touchStartX = e.changedTouches[0].screenX;
+        }, {passive: true});
+
+        document.addEventListener('touchend', (e) => {
+            touchEndX = e.changedTouches[0].screenX;
+            handleSwipe();
+        }, {passive: true});
+
+        function handleSwipe() {
+            const swipeThreshold = 50;
+            const diff = touchStartX - touchEndX;
+            
+            if (Math.abs(diff) > swipeThreshold) {
+                if (diff > 0) {
+                    nextSlide();
+                } else {
+                    prevSlide();
+                }
+            }
+        }
+
+        // Mouse drag support para desktop
+        let isDragging = false;
+        let startX = 0;
+
+        document.addEventListener('mousedown', (e) => {
+            isDragging = true;
+            startX = e.screenX;
+        });
+
+        document.addEventListener('mouseup', (e) => {
+            if (!isDragging) return;
+            isDragging = false;
+            const diff = startX - e.screenX;
+            const threshold = 100;
+            
+            if (Math.abs(diff) > threshold) {
+                if (diff > 0) {
+                    nextSlide();
+                } else {
+                    prevSlide();
+                }
+            }
+        });
+
+        // Inicializar
+        updateSlide();
+
+        // Prevenir zoom em dispositivos móveis
+        document.addEventListener('gesturestart', (e) => {
+            e.preventDefault();
+        });
+        
+        document.addEventListener('gesturechange', (e) => {
+            e.preventDefault();
+        });
+        
+        document.addEventListener('gestureend', (e) => {
+            e.preventDefault();
+        });
+    </script>
+</body>
+</html>
